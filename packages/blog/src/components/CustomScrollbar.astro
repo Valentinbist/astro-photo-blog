@@ -1,0 +1,41 @@
+---
+---
+
+<script src="../scripts/scrollbar.js"></script>
+
+<style is:global>
+  .os-scrollbar.os-theme-custom {
+    --os-size: 12px;
+    --os-padding-perpendicular: 0px;
+    --os-padding-axis: 0px;
+    --os-track-bg: transparent;
+    --os-handle-bg: rgba(0, 0, 0, 0.15);
+    --os-handle-bg-hover: rgba(0, 0, 0, 0.3);
+    --os-handle-bg-active: rgba(0, 0, 0, 0.4);
+    --os-handle-border-radius: 6px;
+    --os-handle-min-size: 40px;
+  }
+
+  .os-scrollbar.os-theme-custom .os-scrollbar-track {
+    background: transparent;
+  }
+
+  .os-scrollbar.os-theme-custom .os-scrollbar-handle {
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 6px;
+  }
+
+  .os-scrollbar.os-theme-custom .os-scrollbar-handle:hover {
+    background: rgba(0, 0, 0, 0.3);
+  }
+
+  /* Hide native scrollbar */
+  html {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar {
+    display: none;
+  }
+</style>

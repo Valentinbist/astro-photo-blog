@@ -1,0 +1,29 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import '../styles/blog.css';
+import { site } from '../site.config';
+
+const {
+  title = `${site.author} — Blog`,
+  description = 'Stories and notes on research, media experiments, and technology practice.',
+  image,
+  url,
+} = Astro.props;
+---
+<BaseLayout title={title} description={description} image={image} url={url} bodyClass="blog-theme">
+  <main class="blog-main">
+    <slot />
+  </main>
+  <footer class="blog-footer">
+    <div class="blog-footer__inner">
+      <p>© {new Date().getFullYear()} <a href={site.authorUrl} target="_blank" rel="noopener noreferrer">{site.author}</a></p>
+      <nav class="blog-footer__nav" aria-label="Footer navigation">
+        <a href="/image-license">Image License ({site.imageLicense.name})</a>
+      </nav>
+    </div>
+  </footer>
+  <script type="module" is:inline>
+    import initMotion from '../scripts/motion.ts';
+    initMotion();
+  </script>
+</BaseLayout>

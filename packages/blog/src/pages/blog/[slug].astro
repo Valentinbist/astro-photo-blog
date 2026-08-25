@@ -1,0 +1,91 @@
+---
+import BlogLayout from '../../layouts/BlogLayout.astro';
+import BlogContent from '../../components/BlogContent.astro';
+import { getCollection } from 'astro:content';
+import { getGalleryImages } from '../../utils/blog-image';
+import { site } from '../../site.config';
+
+export async function getStaticPaths() {
+  const blogEntries = await getCollection('blog');
+  return blogEntries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+// Content Layer entries type `body` as optional; posts always have one.
+const { data, body = '' } = entry;
+
+// Dev mode: show image IDs for writing articles
+const isDevMode = import.meta.env.DEV || Astro.url.searchParams.get('dev') === 'true';
+
+const publishDate = new Intl.DateTimeFormat('en-US', {
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+}).format(data.publishDate);
+
+// Posts may name their own author; otherwise the site owner gets the byline.
+// The profile link only applies when it is actually the site owner's post.
+const authorName = data.author ?? site.author;
+const authorUrl = authorName === site.author ? site.authorUrl : undefined;
+
+const galleryMap = new Map(
+  (data.galleries || []).map((gallery) => [
+    gallery.id,
+    {
+      meta: gallery,
+      images: getGalleryImages(entry, gallery.id),
+    },
+  ])
+);
+---
+
+<BlogLayout 
+  title={data.title} 
+  description={data.description}
+  image={data.coverImage}
+  url={Astro.url.href}
+>
+  <article class={`blog-article ${data.darkText ? 'blog-article--dark-text' : ''}`}>
+    <a href="/" class="blog-article__back">Back to blog</a>
+    {data.coverImage && (
+      <div class={`blog-article__hero ${data.darkText ? 'blog-article__hero--dark-text' : ''}`}>
+        <img src={data.coverImage} alt={data.title} loading="eager" />
+        <div class="blog-article__hero-content">
+          <header class="blog-article__header">
+            {data.hero?.eyebrow && <span class="blog-article__eyebrow">{data.hero.eyebrow}</span>}
+            <h1 class="blog-article__title">{data.title}</h1>
+            <p class="blog-article__meta">
+              <span>Written by {authorUrl
+                ? <a href={authorUrl} target="_blank" rel="noopener noreferrer">{authorName}</a>
+                : authorName}</span>
+              <span>Published {publishDate}</span>
+            </p>
+          </header>
+        </div>
+      </div>
+    )}
+    {data.hero?.summary && (
+      <div class="blog-article__intro">
+        <p class="blog-article__lede">{data.hero.summary}</p>
+      </div>
+    )}
+    <section class="blog-article__content">
+      <BlogContent 
+        body={body} 
+        entry={entry} 
+        galleryMap={galleryMap} 
+        isDevMode={isDevMode} 
+      />
+    </section>
+  </article>
+  <script>
+    import initLightbox from '../../scripts/lightbox.ts';
+    // Re-bind on every navigation — ViewTransitions runs this module only once.
+    document.addEventListener('astro:page-load', () => {
+      initLightbox();
+    });
+  </script>
+</BlogLayout>

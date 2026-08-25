@@ -1,0 +1,247 @@
+---
+import BlogLayout from '../layouts/BlogLayout.astro';
+import { getCollection } from 'astro:content';
+import { getAllImagesFromCollection } from '../utils/blog-image';
+import { getImageDimensions } from '../utils/image-dimensions';
+import { site } from '../site.config';
+
+const entries = await getCollection('blog');
+const publishedEntries = entries
+  .filter((entry) => entry.data.status === 'published' || import.meta.env.DEV)
+  .sort((a, b) => b.data.publishDate.valueOf() - a.data.publishDate.valueOf());
+
+const images = getAllImagesFromCollection(publishedEntries)
+  .filter((image) => !image.hidden)
+  .sort((a, b) => {
+  const dateDelta = b.publishDate.valueOf() - a.publishDate.valueOf();
+  if (dateDelta !== 0) {
+    return dateDelta;
+  }
+  return (a.order ?? 0) - (b.order ?? 0);
+});
+
+const tagCounts = images.reduce<Map<string, number>>((acc, image) => {
+  image.tags.forEach((tag) => {
+    acc.set(tag, (acc.get(tag) ?? 0) + 1);
+  });
+  return acc;
+}, new Map());
+
+const sortedTags = Array.from(tagCounts.entries()).sort((a, b) => b[1] - a[1]);
+// The site builds statically, so ?tag= filtering happens client-side (see script below).
+let feedImages = images;
+
+// Store original sorted order for toggling (before shuffling)
+const sortedImages = [...feedImages];
+
+// Shuffle images for random display (enabled by default)
+function shuffleArray<T>(array: T[]): T[] {
+  const shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+feedImages = shuffleArray(feedImages);
+
+const totalImagesLabel = `${images.length} image${images.length === 1 ? '' : 's'}`;
+---
+<BlogLayout
+  title={`${site.name} — Image feed`}
+  description={`Browse the latest photography and motion frames published alongside ${site.name}.`}
+>
+  <section class="blog-feed">
+    <a href="/" class="blog-article__back">Back to blog</a>
+    <header class="blog-feed__header">
+      <div class="blog-feed__intro">
+        <h1>Image feed</h1>
+      </div>
+      <div class="blog-feed__stats">
+        <span id="feed-count">{totalImagesLabel}</span>
+        <span id="tag-summary">Showing all tags</span>
+      </div>
+      <div class="blog-feed__controls">
+        <div class="blog-feed__sort-toggle" role="group" aria-label="Sort order">
+          <span class="blog-feed__sort-label">Sort:</span>
+          <button
+            type="button"
+            class="blog-feed__sort-option blog-feed__sort-option--random"
+            id="sort-random"
+            aria-pressed="true"
+            aria-label="Random order"
+          >
+            Random
+          </button>
+          <button
+            type="button"
+            class="blog-feed__sort-option blog-feed__sort-option--date"
+            id="sort-date"
+            aria-pressed="false"
+            aria-label="Date order"
+          >
+            Date
+          </button>
+        </div>
+      </div>
+      {sortedTags.length > 0 && (
+        <nav class="blog-feed__tags" aria-label="Image tags">
+          <a class="blog-feed__tag blog-feed__tag--active" data-tag="" href="/image-feed">
+            All
+          </a>
+          {sortedTags.map(([tag, count]) => (
+            <a class="blog-feed__tag" data-tag={tag} href={`/image-feed?tag=${encodeURIComponent(tag)}`}>
+              #{tag} ({count})
+            </a>
+          ))}
+        </nav>
+      )}
+    </header>
+
+    <div class="blog-feed__grid" id="image-feed-grid">
+      {feedImages.map((image, index) => {
+        const sortedIndex = sortedImages.findIndex((img) => img.src === image.src);
+        const dimensions = getImageDimensions(image.src);
+        return (
+          <article
+            class="blog-feed__item"
+            data-motion="fade"
+            data-motion-delay={String((index % 6) * 0.04)}
+            data-sorted-index={sortedIndex}
+            data-random-index={index}
+            data-tags={image.tags.join('|')}
+          >
+            <img
+              src={image.src}
+              alt={image.alt}
+              width={dimensions?.width}
+              height={dimensions?.height}
+              loading="lazy"
+              data-lightbox
+              data-caption={`${image.title} — ${image.tags.join(', ')}`}
+            />
+            <div class="blog-feed__overlay">
+              <div class="blog-feed__overlay-inner">
+                <span class="blog-feed__overlay-title">{image.title}</span>
+                {/* <span class="blog-feed__overlay-tags">{image.tags.map((tag) => `#${tag}`).join(' ') || '#journal'}</span> */}
+                <a class="blog-feed__overlay-link" href={`/blog/${image.slug}`} aria-label={`Read ${image.title}`}>
+                  View article →
+                </a>
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+  <script>
+    import initLightbox from '../scripts/lightbox.ts';
+    import initImageFeedLayout from '../scripts/image-feed-layout.ts';
+
+    const STORAGE_KEY = 'image-feed-random-mode';
+
+    // ViewTransitions swaps the DOM client-side and never re-runs this module,
+    // so all per-page setup hangs off astro:page-load (which also fires on the
+    // initial load).
+    document.addEventListener('astro:page-load', () => {
+      const grid = document.getElementById('image-feed-grid');
+      if (!grid) return;
+
+      // Tag filtering. The site builds statically, so ?tag= is applied here by
+      // removing non-matching items — before the lightbox and row layout run,
+      // so they only ever see the filtered set.
+      const activeTag = new URLSearchParams(window.location.search).get('tag') ?? '';
+      if (activeTag) {
+        grid.querySelectorAll('.blog-feed__item').forEach((item) => {
+          const tags = (item.getAttribute('data-tags') ?? '').split('|');
+          if (!tags.includes(activeTag)) {
+            item.remove();
+          }
+        });
+
+        const remaining = grid.querySelectorAll('.blog-feed__item').length;
+        const feedCount = document.getElementById('feed-count');
+        if (feedCount) {
+          feedCount.textContent = `${remaining} image${remaining === 1 ? '' : 's'}`;
+        }
+        const tagSummary = document.getElementById('tag-summary');
+        if (tagSummary) {
+          tagSummary.textContent = `Filtering by #${activeTag}`;
+        }
+      }
+      document.querySelectorAll('.blog-feed__tag').forEach((link) => {
+        link.classList.toggle('blog-feed__tag--active', (link.getAttribute('data-tag') ?? '') === activeTag);
+      });
+
+      initLightbox();
+      initImageFeedLayout();
+
+      // Sort mode toggle
+      const randomBtn = document.getElementById('sort-random');
+      const dateBtn = document.getElementById('sort-date');
+      if (!randomBtn || !dateBtn) return;
+
+      const gridEl = grid;
+      // Check localStorage for saved preference, default to true (random)
+      const savedPreference = localStorage.getItem(STORAGE_KEY);
+      let isRandom = savedPreference === null ? true : savedPreference === 'true';
+
+      const updateToggleState = (isRandom: boolean) => {
+        randomBtn.setAttribute('aria-pressed', String(isRandom));
+        dateBtn.setAttribute('aria-pressed', String(!isRandom));
+        randomBtn.classList.toggle('blog-feed__sort-option--active', isRandom);
+        dateBtn.classList.toggle('blog-feed__sort-option--active', !isRandom);
+      };
+
+      // Set initial state
+      updateToggleState(isRandom);
+      if (!isRandom) {
+        sortImages();
+      }
+
+      randomBtn.addEventListener('click', () => {
+        if (!isRandom) {
+          isRandom = true;
+          updateToggleState(true);
+          localStorage.setItem(STORAGE_KEY, 'true');
+          randomizeImages();
+        }
+      });
+
+      dateBtn.addEventListener('click', () => {
+        if (isRandom) {
+          isRandom = false;
+          updateToggleState(false);
+          localStorage.setItem(STORAGE_KEY, 'false');
+          sortImages();
+        }
+      });
+
+      // Re-append items in the given order (moving them out of any row
+      // wrappers), then let the layout script rebuild the rows.
+      function applyOrder(items: Element[]) {
+        items.forEach((item) => gridEl.appendChild(item));
+        initImageFeedLayout();
+      }
+
+      function randomizeImages() {
+        const items = Array.from(gridEl.querySelectorAll('.blog-feed__item'));
+        for (let i = items.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [items[i], items[j]] = [items[j], items[i]];
+        }
+        applyOrder(items);
+      }
+
+      function sortImages() {
+        const items = Array.from(gridEl.querySelectorAll('.blog-feed__item')).sort((a, b) => {
+          const indexA = parseInt(a.getAttribute('data-sorted-index') || '0');
+          const indexB = parseInt(b.getAttribute('data-sorted-index') || '0');
+          return indexA - indexB;
+        });
+        applyOrder(items);
+      }
+    });
+  </script>
+</BlogLayout>

@@ -1,0 +1,55 @@
+name: Deploy Blog
+
+# Deploys the built site to Cloudflare Pages.
+#
+# Before this will run, set in your repository settings:
+#   Secrets   CLOUDFLARE_API_TOKEN   (Pages:Edit, DNS:Edit, Zone:Read)
+#             CLOUDFLARE_ACCOUNT_ID
+#   Variables CF_PAGES_PROJECT       (your Pages project name)
+#
+# Using a different host? Delete this file — `pnpm build` emits a plain static
+# site to packages/blog/dist, which any static host will serve.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/blog/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/deploy-blog.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-blog
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: '.tool-versions'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check blog
+        run: pnpm --filter @personal-website/blog run check
+
+      - name: Build blog
+        run: pnpm --filter @personal-website/blog build
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy packages/blog/dist --project-name ${{ vars.CF_PAGES_PROJECT }}

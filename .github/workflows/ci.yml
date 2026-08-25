@@ -1,0 +1,51 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: '.tool-versions'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # astro check is incompatible with TypeScript 7 (native compiler has no
+      # programmatic API yet) — type-check with tsc directly instead.
+      - name: Type check blog
+        run: pnpm --filter @personal-website/blog run check
+
+      - name: Build blog
+        run: pnpm run build:blog
+
+      - name: Verify build outputs
+        run: |
+          if [ ! -d "packages/blog/dist" ]; then
+            echo "❌ Blog build output not found"
+            exit 1
+          fi
+          echo "✅ Build outputs verified"

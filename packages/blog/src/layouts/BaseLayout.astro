@@ -1,0 +1,60 @@
+---
+import "@fontsource/montserrat/400.css";
+import "@fontsource/montserrat/500.css";
+import "@fontsource/montserrat/600.css";
+import "@fontsource/montserrat/700.css";
+import "@fontsource/montserrat/900.css";
+import "../styles/global.css";
+import { ClientRouter } from "astro:transitions";
+import CustomScrollbar from "../components/CustomScrollbar.astro";
+import { site } from "../site.config";
+
+const {
+  title = `${site.name} | ${site.author}`,
+  description = site.description,
+  bodyClass = "",
+  image,
+  url,
+} = Astro.props;
+
+const siteUrl = import.meta.env.SITE || site.url;
+const pageUrl = url || new URL(Astro.url.pathname, siteUrl).toString();
+const imageUrl = image
+  ? image.startsWith("http")
+    ? image
+    : new URL(image, siteUrl).toString()
+  : null;
+
+const bodyClassName = ["site", bodyClass].filter(Boolean).join(" ");
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f5efe6" />
+
+    {/* Open Graph / Facebook */}
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {imageUrl && <meta property="og:image" content={imageUrl} />}
+
+    {/* Twitter */}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content={pageUrl} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {imageUrl && <meta name="twitter:image" content={imageUrl} />}
+
+    <ClientRouter />
+  </head>
+  <body class={bodyClassName}>
+    <CustomScrollbar />
+    <slot />
+  </body>
+</html>

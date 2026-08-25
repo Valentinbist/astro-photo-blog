@@ -1,0 +1,179 @@
+---
+import { getImage } from '../utils/blog-image';
+import { buildFullGalleryRows, buildRowColumns } from '../utils/gallery-layout';
+import { getImageDimensions } from '../utils/image-dimensions';
+
+interface Props {
+  body: string;
+  entry: any; // Using any for now as the content collection type might be complex to import directly here without more context
+  galleryMap: Map<string, any>;
+  isDevMode: boolean;
+}
+
+const { body, entry, galleryMap, isDevMode } = Astro.props;
+
+const galleryClassMap = {
+  strip: 'blog-gallery__strip',
+  masonry: 'blog-gallery__masonry blog-gallery__rows blog-gallery__rows--masonry',
+  collage: 'blog-gallery__collage',
+  full: 'blog-gallery__full blog-gallery__rows blog-gallery__rows--full',
+} as const;
+
+type GalleryImage = { id?: string; src: string; alt: string; caption?: string };
+
+const contentParts = body.split(/<!--\s*(gallery|image):([^:\s]+)(?::(\S+))?\s*-->/);
+
+const renderedParts = await Promise.all(
+  contentParts.map(async (part, index) => {
+    if (index % 4 === 0 && part.trim()) {
+      const { marked } = await import('marked');
+      const html = await marked.parse(part);
+      return { type: 'content' as const, html };
+    }
+    if (index % 4 === 1) {
+      const markerType = part as 'gallery' | 'image';
+      const markerId = contentParts[index + 1];
+      const modifier = contentParts[index + 2] || null;
+      return { type: markerType, id: markerId, modifier };
+    }
+    return null;
+  })
+).then((parts) => parts.filter((part): part is Exclude<typeof parts[0], null> => part !== null));
+---
+
+{renderedParts.map((part) => {
+  if (part.type === 'content') {
+    return <div set:html={part.html} />;
+  } else if (part.type === 'image') {
+    const image = getImage(entry, part.id);
+    if (!image) return null;
+
+    const imageClass = part.modifier === 'no-gap' ? 'blog-image blog-image--no-gap' : 'blog-image';
+    const dimensions = getImageDimensions(image.src);
+
+    return (
+      <div class={imageClass}>
+        <div class="blog-image__wrapper">
+          <img
+            src={image.src}
+            alt={image.alt}
+            width={dimensions?.width}
+            height={dimensions?.height}
+            loading="lazy"
+            data-lightbox
+            data-caption={image.caption}
+          />
+          {isDevMode && image.id && (
+            <span class="blog-image__dev-id">{image.id}</span>
+          )}
+        </div>
+        {image.caption && <span class="blog-image__caption">{image.caption}</span>}
+      </div>
+    );
+  } else {
+    const galleryId = part.id;
+    const gallery = galleryMap.get(galleryId);
+    if (!gallery) return null;
+
+    const { meta, images } = gallery;
+    const galleryClass = galleryClassMap[meta.type as keyof typeof galleryClassMap];
+
+    if (meta.type === 'full' || meta.type === 'masonry') {
+      const rows = buildFullGalleryRows(images as GalleryImage[]);
+      const galleryWrapperClass = part.modifier === 'no-gap' ? 'blog-gallery blog-gallery--no-gap' : 'blog-gallery';
+
+      return (
+        <div class={galleryWrapperClass}>
+          {meta.caption && <span class="blog-gallery__caption">{meta.caption}</span>}
+          <div class={galleryClass}>
+            {rows.map((row) => {
+              const items = row.map((image) => ({
+                ...image,
+                dimensions: getImageDimensions(image.src),
+              }));
+              const rowColumns = items.every((item) => item.dimensions)
+                ? buildRowColumns(items.map((item) => item.dimensions!.aspect))
+                : null;
+
+              return (
+                <div
+                  class={`blog-gallery__row blog-gallery__row--${row.length}`}
+                  data-layout={meta.type}
+                  style={rowColumns ? `--row-cols: ${rowColumns}` : undefined}
+                >
+                  {items.map(({ id, src, alt, caption, dimensions }) => (
+                    <figure class="blog-gallery__figure">
+                      <div class="blog-gallery__image-wrapper">
+                        <img
+                          src={src}
+                          alt={alt}
+                          width={dimensions?.width}
+                          height={dimensions?.height}
+                          loading="lazy"
+                          data-lightbox
+                          data-caption={caption}
+                        />
+                        {isDevMode && id && (
+                          <span class="blog-gallery__dev-id">{id}</span>
+                        )}
+                      </div>
+                    </figure>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    const galleryWrapperClass = part.modifier === 'with-gap' ? 'blog-gallery blog-gallery--with-gap' : 'blog-gallery';
+
+    return (
+      <div class={galleryWrapperClass}>
+        {meta.caption && <span class="blog-gallery__caption">{meta.caption}</span>}
+        <div class={galleryClass}>
+          {images.map(({ id, src, alt, caption }: GalleryImage) => {
+            const dimensions = getImageDimensions(src);
+            if (meta.type === 'collage') {
+              return (
+                <figure class="blog-gallery__figure">
+                  <div class="blog-gallery__image-wrapper">
+                    <img
+                      src={src}
+                      alt={alt}
+                      width={dimensions?.width}
+                      height={dimensions?.height}
+                      loading="lazy"
+                      data-lightbox
+                      data-caption={caption}
+                    />
+                    {isDevMode && id && (
+                      <span class="blog-gallery__dev-id">{id}</span>
+                    )}
+                  </div>
+                </figure>
+              );
+            }
+            return (
+              <div class="blog-gallery__image-wrapper">
+                <img
+                  src={src}
+                  alt={alt}
+                  width={dimensions?.width}
+                  height={dimensions?.height}
+                  loading="lazy"
+                  data-lightbox
+                  data-caption={caption}
+                />
+                {isDevMode && id && (
+                  <span class="blog-gallery__dev-id">{id}</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+})}

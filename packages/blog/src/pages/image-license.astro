@@ -1,0 +1,96 @@
+---
+import BlogLayout from '../layouts/BlogLayout.astro';
+import { site } from '../site.config';
+---
+
+<BlogLayout
+  title={`Image License — ${site.name}`}
+  description={`${site.imageLicense.fullName} License for all images published on ${site.name}.`}
+>
+  <article class="blog-article">
+    <a href="/" class="blog-article__back">Back to blog</a>
+    
+    <section class="blog-article__content" style="padding-top: clamp(4rem, 8vw, 6rem);">
+      <header style="margin-bottom: clamp(2.5rem, 5vw, 3.5rem);">
+        <h1 style="font-size: clamp(2.6rem, 6vw, 3.6rem); letter-spacing: -0.02em; margin-bottom: 1.5rem;">Image License</h1>
+        <p style="font-size: 1.25rem; line-height: 1.8; color: #e2e8f0; max-width: 680px;">
+          All images published on {site.name} are licensed under {site.imageLicense.fullName} ({site.imageLicense.name}).
+        </p>
+      </header>
+
+      <div style="display: grid; gap: clamp(2rem, 4vw, 2.8rem);">
+        <section>
+          <h2 style="font-size: clamp(2rem, 4vw, 2.6rem); margin-bottom: 1.5rem; color: var(--ink);">License Terms</h2>
+          
+          <div style="display: grid; gap: 1.5rem;">
+            <p style="line-height: 1.8; color: #cbd5e1;">
+              You are free to:
+            </p>
+            
+            <ul style="list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; color: #cbd5e1;">
+              <li style="padding-left: 1.75rem; position: relative;">
+                <span style="position: absolute; left: 0; top: 0.5rem; width: 0.5rem; height: 0.5rem; background: var(--accent); display: block;"></span>
+                <strong style="color: var(--ink);">Share</strong> — copy and redistribute the material in any medium or format
+              </li>
+              <li style="padding-left: 1.75rem; position: relative;">
+                <span style="position: absolute; left: 0; top: 0.5rem; width: 0.5rem; height: 0.5rem; background: var(--accent); display: block;"></span>
+                <strong style="color: var(--ink);">Adapt</strong> — remix, transform, and build upon the material for any purpose, even commercially
+              </li>
+            </ul>
+            
+            <p style="line-height: 1.8; color: #cbd5e1; margin-top: 1rem;">
+              Under the following terms:
+            </p>
+            
+            <ul style="list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; color: #cbd5e1;">
+              <li style="padding-left: 1.75rem; position: relative;">
+                <span style="position: absolute; left: 0; top: 0.5rem; width: 0.5rem; height: 0.5rem; background: var(--accent); display: block;"></span>
+                <strong style="color: var(--ink);">Attribution</strong> — Give appropriate credit and link to the license
+              </li>
+              <li style="padding-left: 1.75rem; position: relative;">
+                <span style="position: absolute; left: 0; top: 0.5rem; width: 0.5rem; height: 0.5rem; background: var(--accent); display: block;"></span>
+                <strong style="color: var(--ink);">ShareAlike</strong> — Distribute derivatives under the same license
+              </li>
+              <li style="padding-left: 1.75rem; position: relative;">
+                <span style="position: absolute; left: 0; top: 0.5rem; width: 0.5rem; height: 0.5rem; background: var(--accent); display: block;"></span>
+                <strong style="color: var(--ink);">No additional restrictions</strong> — Don't restrict others from using the license
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section>
+          <h2 style="font-size: clamp(2rem, 4vw, 2.6rem); margin-bottom: 1.5rem; color: var(--ink);">Author</h2>
+          <p style="line-height: 1.8; color: #cbd5e1;">
+            All images published on {site.name} are created by <strong style="color: var(--ink);"><a href={site.authorUrl} target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">{site.author}</a></strong>.
+          </p>
+        </section>
+
+        <section>
+          <h2 style="font-size: clamp(2rem, 4vw, 2.6rem); margin-bottom: 1.5rem; color: var(--ink);">Full License Text</h2>
+          <p style="line-height: 1.8; color: #cbd5e1; margin-bottom: 1.5rem;">
+            This is a summary. For the full legal text, visit:
+          </p>
+          <p style="margin-bottom: 0;">
+            <a
+              href={site.imageLicense.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              style="color: var(--accent); text-decoration: underline;"
+            >
+              {site.imageLicense.fullName} License
+            </a>
+          </p>
+        </section>
+
+        <section style="margin-top: 2rem; padding: 2rem; background: #FFD700; border: none; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);">
+          <p style="margin: 0; line-height: 1.8; color: #1E3A8A; font-size: 0.95rem;">
+            <strong style="color: #1E3A8A; display: block; margin-bottom: 0.5rem; font-size: 1rem;">Notice:</strong>
+            This license applies to all images on {site.name}. Ensure proper attribution when using them.
+          </p>
+        </section>
+      </div>
+    </section>
+  </article>
+</BlogLayout>
+

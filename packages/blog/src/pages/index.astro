@@ -1,0 +1,11 @@
+---
+import BlogLayout from '../layouts/BlogLayout.astro';
+import BlogLanding from '../components/BlogLanding.astro';
+import { site } from '../site.config';
+---
+<BlogLayout
+  title={`${site.name} | ${site.author}`}
+  description={site.description}
+>
+  <BlogLanding />
+</BlogLayout>

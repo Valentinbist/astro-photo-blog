@@ -1,0 +1,21 @@
+
+node_modules/
+.deno/
+.env
+.env.*
+dist/
+.tmp/
+.DS_Store
+.astro/
+
+package-lock.json
+
+# Raw image staging (synced by tooling)
+assets/raw-images/*
+!assets/raw-images/.gitkeep
+
+# Terraform artifacts
+.terraform/
+terraform.tfstate
+terraform.tfstate.*
+terraform/terraform.tfvars

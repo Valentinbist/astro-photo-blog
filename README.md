@@ -1,0 +1,152 @@
+# Astro Photo Blog
+
+A static photo-essay blog built with [Astro](https://astro.build). Posts are
+markdown; the photographs are declared once in frontmatter and placed into the
+prose with comment markers, so a gallery is a line you can move around rather
+than a block of HTML you have to maintain.
+
+Built for photography — mixed aspect ratios, galleries that reflow, and a
+cross-post image feed — and deployed as plain static files.
+
+## Features
+
+- **Three gallery layouts** — masonry, full-width rows, horizontal strip
+- **Row balancing** — real image dimensions are read at build time, so rows share
+  a common height instead of guessing at aspect ratios
+- **Lightbox** on every image, surviving client-side navigation
+- **Image feed** at `/image-feed` aggregating every photo across every post,
+  filterable by tag, sortable by date or shuffled
+- **Visual editor** at `/admin` in dev — edit frontmatter, reorder galleries,
+  and place images without touching YAML by hand
+- **Image pipeline** — `pnpm images:sync` converts a folder of raw shots to
+  resized WebP
+- **View transitions**, self-hosted fonts, no client framework, no analytics,
+  no external requests at runtime
+
+## Quick start
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:4321
+```
+
+Then make it yours:
+
+1. Edit `packages/blog/src/site.config.ts` — name, author, URL, tagline. Every
+   title, byline, and Open Graph tag reads from it; nothing else hardcodes them.
+2. Delete `packages/blog/src/content/blog/hello-world.md` and the placeholder
+   images in `packages/blog/public/images/hello-world/`.
+3. Write your first post in the `/admin` editor.
+
+```bash
+pnpm build        # static site → packages/blog/dist
+pnpm check        # astro sync && tsc --noEmit
+```
+
+## How a post works
+
+A post is one markdown file in `packages/blog/src/content/blog/`. Frontmatter
+declares the images and groups them into galleries; the body places them.
+
+```yaml
+---
+title: "A Walk in the Fog"
+description: "Shown in the post header and used for Open Graph."
+publishDate: 2026-01-01
+tags: [photography, landscape]
+images:
+  - id: fog-01                        # stable id, referenced below
+    src: /images/fog/morning.webp     # path under packages/blog/public/
+    alt: "Mist over a field at dawn"  # required
+    tags: ["Landscape"]               # per-image, drives /image-feed filtering
+    gallery: morning                  # fallback grouping if no gallery lists it
+    order: 1
+galleries:
+  - id: morning
+    type: masonry                     # masonry | full | strip
+    title: "Morning"
+    caption: "Shown beneath the gallery."
+    imageIds: ["fog-01"]              # explicit order wins over `order:`
+status: published                     # draft posts are visible in dev only
+coverImage: /images/fog/morning.webp
+---
+```
+
+Place them in the body with markers:
+
+```markdown
+<!-- gallery:morning -->        <!-- a whole gallery -->
+<!-- image:fog-01 -->           <!-- one image by id -->
+<!-- image:fog-01:no-gap -->    <!-- butt against the previous block -->
+```
+
+An image can appear in several galleries — `imageIds` references it, so nothing
+is duplicated. `author` is optional per post and falls back to `site.author`.
+
+See `hello-world.md` for a worked example of all three layouts.
+
+## Images
+
+Put full-size originals in `assets/raw-images/<post-slug>/` and run:
+
+```bash
+pnpm images:sync
+```
+
+They are converted to WebP, capped at 2048px wide, and written to
+`packages/blog/public/images/<post-slug>/`, mirroring the folder structure.
+Files deleted from the source are removed from the destination.
+
+Dimensions are read from disk at build time by
+`packages/blog/src/utils/image-dimensions.ts` — so images must exist before
+building, or galleries fall back to equal-width columns.
+
+## The `/admin` editor
+
+`pnpm dev` then open `/admin`. It edits the markdown files on disk directly:
+frontmatter fields, image metadata, gallery membership and ordering, and where
+each gallery sits in the body — with a live preview beside it.
+
+The routes are injected only when Astro runs in dev mode (see
+`packages/blog/src/admin/integration.mjs`), so `astro build` never sees them and
+they cannot ship to production.
+
+## Deploying
+
+`pnpm build` emits a self-contained static site to `packages/blog/dist` — any
+static host will serve it.
+
+A GitHub Actions workflow for Cloudflare Pages is included at
+`.github/workflows/deploy-blog.yml`. It needs two repository secrets
+(`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) and one variable
+(`CF_PAGES_PROJECT`). Using something else? Delete the file.
+
+## Project layout
+
+```
+packages/blog/
+├── astro.config.mjs
+├── public/
+│   ├── fonts/              # self-hosted, OFL (see fonts/OFL.txt)
+│   └── images/<slug>/      # built by `pnpm images:sync`
+└── src/
+    ├── site.config.ts      # ← your name, URL, branding
+    ├── content.config.ts   # frontmatter schema (zod)
+    ├── content/blog/       # the posts
+    ├── admin/              # dev-only visual editor
+    ├── components/         # galleries, lightbox, landing
+    ├── layouts/  pages/  scripts/  styles/  utils/
+scripts/images-sync.mjs     # raw images → WebP
+```
+
+## License
+
+Source code is MIT — see [LICENSE](LICENSE).
+
+Two exceptions, both noted there: the bundled fonts (Space Grotesk, Space Mono)
+are under the SIL Open Font License 1.1, reproduced in
+`packages/blog/public/fonts/OFL.txt`; the placeholder demo images are CC0.
+
+The `/image-license` page describes the license for *your* photographs and is
+configured in `site.config.ts` — it defaults to CC BY-SA 4.0. Set it to whatever
+you actually want, or delete the page.

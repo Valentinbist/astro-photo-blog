@@ -1,0 +1,19 @@
+{
+  "name": "personal-website-monorepo",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.15.1",
+  "scripts": {
+    "dev": "pnpm --filter @personal-website/blog dev",
+    "dev:blog": "pnpm --filter @personal-website/blog dev",
+    "build": "pnpm build:blog",
+    "build:blog": "pnpm --filter @personal-website/blog build",
+    "check": "pnpm --filter @personal-website/blog run check",
+    "images:sync": "node scripts/images-sync.mjs"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.3",
+    "wrangler": "^4.125.0"
+  }
+}

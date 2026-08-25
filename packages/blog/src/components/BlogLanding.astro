@@ -1,0 +1,139 @@
+---
+import { getCollection } from 'astro:content';
+import { getAllImagesFromCollection } from '../utils/blog-image';
+import { site } from '../site.config';
+
+const allEntries = await getCollection('blog');
+const publishedEntries = allEntries
+  .filter((entry) => entry.data.status === 'published' || import.meta.env.DEV)
+  .sort((a, b) => b.data.publishDate.valueOf() - a.data.publishDate.valueOf());
+const draftEntries: typeof publishedEntries = []; // Drafts are now handled as published entries in dev, and hidden in prod.
+
+const featurePost = publishedEntries[0];
+const featureHref = featurePost ? `/blog/${featurePost.id}` : '/';
+
+const recentPosts = publishedEntries.map((entry) => ({
+  title: entry.data.title,
+  href: `/blog/${entry.id}`,
+  tags: entry.data.tags,
+  lede: entry.data.description,
+  coverImage: entry.data.coverImage,
+  darkText: entry.data.darkText ?? false,
+}));
+
+// Count what the image feed actually shows: visible images and their per-image tags.
+const feedImages = getAllImagesFromCollection(publishedEntries).filter((image) => !image.hidden);
+const totalImages = feedImages.length;
+const uniqueTags = Array.from(new Set(feedImages.flatMap((image) => image.tags)));
+const formattedLatestUpdate = featurePost
+  ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(
+      featurePost.data.publishDate
+    )
+  : '—';
+
+const meta = [
+  { label: 'Published posts', value: `${publishedEntries.length}`, href: '#recent-posts' },
+  { label: 'Image feed', value: `${totalImages} images`, href: '/image-feed' },
+  { label: 'Active tags', value: `${uniqueTags.length}`, href: '/image-feed' },
+  { label: 'Latest update', value: formattedLatestUpdate, href: featurePost ? featureHref : undefined },
+];
+
+const upcomingCard = draftEntries[0]
+  ? {
+      title: draftEntries[0].data.title,
+      href: `/blog/${draftEntries[0].id}`,
+      tags: draftEntries[0].data.tags,
+      lede: draftEntries[0].data.description,
+      status: 'In progress',
+      coverImage: draftEntries[0].data.coverImage,
+      darkText: draftEntries[0].data.darkText ?? false,
+    }
+  : null;
+---
+<section class="blog-hero">
+  <div
+    class="blog-hero__layer blog-hero__layer--image"
+    style={`--hero-image: url('${site.heroImage}')`}
+    aria-hidden="true"
+  ></div>
+  <div class="blog-hero__layer blog-hero__layer--texture" aria-hidden="true"></div>
+  <div class="blog-hero__layer blog-hero__layer--gradient" aria-hidden="true"></div>
+  <div class="blog-hero__content">
+    <h1 class="blog-hero__title" data-motion="fade" data-motion-y="20" data-motion-delay="0.05">
+      {site.shortName}
+    </h1>
+    <p class="blog-hero__intro" data-motion="fade" data-motion-y="20" data-motion-delay="0.1">
+      {site.tagline}
+    </p>
+    <div class="blog-hero__actions" data-motion="fade" data-motion-y="20" data-motion-delay="0.15">
+      <a class="button button--solid" href="/image-feed">View image feed</a>
+      <a class="button button--outline" href="#recent-posts">Browse all posts</a>
+      <a class="button button--outline" href={featureHref}>Read the feature post</a>
+    </div>
+  </div>
+</section>
+
+<section class="blog-section" id="recent-posts">
+  <header class="blog-section__header">
+    <h2 class="blog-section__title" data-motion="fade">Recent posts</h2>
+  </header>
+  <div class="blog-card-grid">
+    {recentPosts.map(({ title, href, tags, lede, coverImage, darkText }, index) => (
+      <article class={`blog-card ${darkText ? 'blog-card--dark-text' : ''}`} data-motion="fade" data-motion-delay={String(index * 0.05)}>
+        <a href={href} class="blog-card__link-wrapper" aria-label={`Read ${title}`}>
+          {coverImage && (
+            <div class="blog-card__image" style={`--bg-image: url('${coverImage}')`}>
+              <img src={coverImage} alt={title} loading="lazy" />
+            </div>
+          )}
+          <span class="blog-card__tags">{tags.join(' · ') || 'Journal'}</span>
+          <h3 class="blog-card__title">{title}</h3>
+          <p class="blog-card__lede">{lede}</p>
+          <span class="blog-card__link">
+            Continue reading
+            <span aria-hidden="true">→</span>
+          </span>
+        </a>
+      </article>
+    ))}
+    {upcomingCard && (
+      <article class={`blog-card ${upcomingCard.darkText ? 'blog-card--dark-text' : ''}`} data-motion="fade" data-motion-delay={String(recentPosts.length * 0.05)}>
+        <a href={upcomingCard.href} class="blog-card__link-wrapper" aria-label={`Preview ${upcomingCard.title}`}>
+          {upcomingCard.coverImage && (
+            <div class="blog-card__image" style={`--bg-image: url('${upcomingCard.coverImage}')`}>
+              <img src={upcomingCard.coverImage} alt={upcomingCard.title} loading="lazy" />
+            </div>
+          )}
+          <span class="blog-card__tags">{upcomingCard.status ?? 'Upcoming'}</span>
+          <h3 class="blog-card__title">{upcomingCard.title}</h3>
+          <p class="blog-card__lede">{upcomingCard.lede}</p>
+          <span class="blog-card__link">
+            Preview article
+            <span aria-hidden="true">→</span>
+          </span>
+        </a>
+      </article>
+    )}
+  </div>
+  <div class="blog-meta-grid">
+    {meta.map(({ label, value, href }, index) =>
+      href ? (
+        <a
+          class="blog-meta-card"
+          href={href}
+          data-motion="fade"
+          data-motion-delay={String(index * 0.05)}
+          aria-label={`${label}: ${value}`}
+        >
+          <strong>{label}</strong>
+          <span>{value}</span>
+        </a>
+      ) : (
+        <div class="blog-meta-card" data-motion="fade" data-motion-delay={String(index * 0.05)}>
+          <strong>{label}</strong>
+          <span>{value}</span>
+        </div>
+      )
+    )}
+  </div>
+</section>
