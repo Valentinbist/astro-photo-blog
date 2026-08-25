@@ -17,6 +17,8 @@ export const site = {
   tagline: 'Photography, Videography & Drone Media',
   /** Background photo behind the landing hero; served from public/. */
   heroImage: '/images/hello-world/wide.webp',
+  /** Linked as "Source" in the footer. Point it at your own fork. */
+  repoUrl: 'https://github.com/Valentinbist/astro-photo-blog',
   /** License applied to published photography, surfaced on /image-license. */
   imageLicense: {
     name: 'CC BY-SA 4.0',

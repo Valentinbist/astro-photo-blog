@@ -8,20 +8,59 @@ than a block of HTML you have to maintain.
 Built for photography — mixed aspect ratios, galleries that reflow, and a
 cross-post image feed — and deployed as plain static files.
 
+**Live demo: [pixelchaos.blog](https://pixelchaos.blog)** — the site this code
+runs, with real photography in place of the placeholders you get on a fresh
+clone.
+
+![The landing page: full-bleed hero over a photograph, with recent posts below](docs/screenshots/landing.webp)
+
+## A photo blog you don't hand-write YAML for
+
+The reason this exists rather than being another Astro starter: **it ships with
+its own editor.** Run `pnpm dev`, open `/admin`, and you get a real editing
+environment for photo essays — no CMS, no database, no account, no build step
+beyond the dev server you were already running.
+
+![The editor: text and gallery blocks on the left, live preview of the rendered page on the right](docs/screenshots/editor.webp)
+
+It writes plain markdown to `packages/blog/src/content/blog/`. Close it and the
+files are ordinary, hand-editable, and diff clean in git. Nothing is locked in a
+proprietary format, because there is no format — it's the same frontmatter you'd
+have typed yourself.
+
+What it handles that YAML-by-hand makes tedious:
+
+- **Import a shoot** — drop raw files in `assets/raw-images/<slug>/`, hit
+  **Run images:sync**, and they're converted to WebP and added to the post with
+  ids already assigned
+- **Compose the page** — the body is a sequence of text blocks and galleries you
+  reorder directly; the `<!-- gallery:id -->` markers are a serialization detail
+  the UI never shows you
+- **Build galleries** — pick images through a modal, drag to reorder, and switch
+  layout between masonry, full-width, and strip
+- **Edit metadata** — title, description, author, tags, hero text, cover image,
+  and per-image alt text and tags
+- **See it as you go** — a live preview of the actual rendered page sits beside
+  the editor and keeps its scroll position across edits
+
+The routes are injected only when Astro runs in dev mode, so `astro build` never
+sees them and none of it can ship to production.
+
 ## Features
 
+- **Built-in visual editor** at `/admin` in dev (above) — writes plain markdown
 - **Three gallery layouts** — masonry, full-width rows, horizontal strip
 - **Row balancing** — real image dimensions are read at build time, so rows share
   a common height instead of guessing at aspect ratios
 - **Lightbox** on every image, surviving client-side navigation
 - **Image feed** at `/image-feed` aggregating every photo across every post,
   filterable by tag, sortable by date or shuffled
-- **Visual editor** at `/admin` in dev — edit frontmatter, reorder galleries,
-  and place images without touching YAML by hand
 - **Image pipeline** — `pnpm images:sync` converts a folder of raw shots to
   resized WebP
 - **View transitions**, self-hosted fonts, no client framework, no analytics,
   no external requests at runtime
+
+![The image feed: every photo across every post, filterable by tag](docs/screenshots/image-feed.webp)
 
 ## Quick start
 
