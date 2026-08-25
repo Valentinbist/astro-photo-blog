@@ -1,25 +1,45 @@
 # Astro Photo Blog
 
-A static photo-essay blog built with [Astro](https://astro.build). Posts are
-markdown; the photographs are declared once in frontmatter and placed into the
-prose with comment markers, so a gallery is a line you can move around rather
-than a block of HTML you have to maintain.
+A photo-essay blog that is markdown files and nothing else.
 
-Built for photography — mixed aspect ratios, galleries that reflow, and a
-cross-post image feed — and deployed as plain static files.
+Every CMS I tried was overbuilt for putting photographs on a page. A database to
+run. Migrations to apply. A major version that breaks the theme. Plugins that go
+unmaintained. Somewhere under all of it, the actual content — locked in a schema
+I couldn't read without the admin panel running.
 
-**Live demo: [pixelchaos.blog](https://pixelchaos.blog)** — the site this code
-runs, with real photography in place of the placeholders you get on a fresh
-clone.
+This is the other end of that. **A markdown file defines what an article looks
+like** — the prose, which photographs appear, which gallery they sit in, how
+that gallery is laid out. Build it and you get a directory of static files.
+Drop that on Cloudflare Pages, or any static host. No database, no migrations,
+no server, no runtime. Nothing to keep alive between posts.
 
-![The landing page: full-bleed hero over a photograph, with recent posts below](docs/screenshots/landing.webp)
+The tradeoff is honest: it is opinionated about being a photo blog, and you edit
+your own config file instead of clicking through settings. In exchange, your
+content is a folder of `.md` you can read in any editor, and there is no upgrade
+path to be afraid of.
 
-## A photo blog you don't hand-write YAML for
+Built with [Astro](https://astro.build). No client framework, no analytics, no
+third-party requests at runtime, self-hosted fonts.
 
-The reason this exists rather than being another Astro starter: **it ships with
-its own editor.** Run `pnpm dev`, open `/admin`, and you get a real editing
-environment for photo essays — no CMS, no database, no account, no build step
-beyond the dev server you were already running.
+---
+
+## See it running
+
+### → **[pixelchaos.blog](https://pixelchaos.blog)**
+
+This exact code with real photography behind it — every layout, gallery type,
+and the full image feed. A fresh clone gives you the same thing with
+placeholders.
+
+[![The landing page: full-bleed hero over a photograph, with recent posts below](docs/screenshots/landing.webp)](https://pixelchaos.blog)
+
+---
+
+## It still comes with an editor
+
+Plain markdown does not have to mean typing YAML by hand. Run `pnpm dev`, open
+`/admin`, and you get a real editing environment for photo essays — still no
+database, no account, no service to run. Just the dev server you already had.
 
 ![The editor: text and gallery blocks on the left, live preview of the rendered page on the right](docs/screenshots/editor.webp)
 
