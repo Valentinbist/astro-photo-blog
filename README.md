@@ -155,10 +155,35 @@ they cannot ship to production.
 `pnpm build` emits a self-contained static site to `packages/blog/dist` — any
 static host will serve it.
 
-A GitHub Actions workflow for Cloudflare Pages is included at
-`.github/workflows/deploy-blog.yml`. It needs two repository secrets
-(`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) and one variable
-(`CF_PAGES_PROJECT`). Using something else? Delete the file.
+### Continuous integration
+
+`.github/workflows/ci.yml` type-checks and builds on every push and pull
+request. It needs no configuration and works on a fresh fork.
+
+### Cloudflare Pages (optional, off by default)
+
+`.github/workflows/deploy-blog.yml` deploys to Cloudflare Pages. **It is dormant
+until you configure it** — the job is gated on the `CF_PAGES_PROJECT` variable,
+so on a fresh clone it reports as *skipped* rather than failing a build you
+never asked for.
+
+To enable it, go to Settings → Secrets and variables → Actions and add:
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Variable | `CF_PAGES_PROJECT` | your Cloudflare Pages project name |
+| Secret | `CLOUDFLARE_API_TOKEN` | token scoped to Pages:Edit, DNS:Edit, Zone:Read |
+| Secret | `CLOUDFLARE_ACCOUNT_ID` | your Cloudflare account id |
+
+Setting the variable is the on switch; there is nothing to uncomment. If it's
+set but a secret is missing, the run fails early with a message naming the gap
+instead of an opaque wrangler error.
+
+### Anywhere else
+
+`pnpm build` writes a self-contained static site to `packages/blog/dist` — no
+server, no runtime environment variables. Point Netlify, Vercel, GitHub Pages,
+S3, or a plain nginx box at that directory, and delete `deploy-blog.yml`.
 
 ## Project layout
 

@@ -2,13 +2,20 @@ name: Deploy Blog
 
 # Deploys the built site to Cloudflare Pages.
 #
-# Before this will run, set in your repository settings:
-#   Secrets   CLOUDFLARE_API_TOKEN   (Pages:Edit, DNS:Edit, Zone:Read)
-#             CLOUDFLARE_ACCOUNT_ID
-#   Variables CF_PAGES_PROJECT       (your Pages project name)
+# DORMANT BY DEFAULT. The job below is gated on the CF_PAGES_PROJECT repository
+# variable, so on a fresh clone it reports as "skipped" rather than failing on
+# credentials that were never configured. Setting the variable is what turns
+# deployment on — there is nothing else to uncomment.
 #
-# Using a different host? Delete this file — `pnpm build` emits a plain static
-# site to packages/blog/dist, which any static host will serve.
+# To enable, in Settings → Secrets and variables → Actions:
+#   Variables  CF_PAGES_PROJECT      your Cloudflare Pages project name
+#   Secrets    CLOUDFLARE_API_TOKEN  scoped to Pages:Edit, DNS:Edit, Zone:Read
+#              CLOUDFLARE_ACCOUNT_ID
+#
+# Deploying somewhere else? Delete this file. `pnpm build` emits a plain static
+# site to packages/blog/dist that any static host will serve. Note that CI
+# (.github/workflows/ci.yml) still type-checks and builds on every push — that
+# part needs no configuration.
 
 on:
   push:
@@ -26,7 +33,25 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # Skipped entirely until a Pages project is configured. `secrets` is not
+    # available in a job-level `if`, so the variable stands in for "Cloudflare
+    # has been set up here"; the preflight step below checks the secrets.
+    if: vars.CF_PAGES_PROJECT != ''
     steps:
+      - name: Verify Cloudflare credentials
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=
+          [ -n "$TOKEN" ]   || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$ACCOUNT" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::CF_PAGES_PROJECT is set but these secrets are missing:$missing"
+            echo "::error::Add them in Settings → Secrets and variables → Actions, or clear CF_PAGES_PROJECT to disable deployment."
+            exit 1
+          fi
+
       - uses: actions/checkout@v6
 
       - uses: pnpm/action-setup@v4
